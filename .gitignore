@@ -1,0 +1,5 @@
+# local copy of a third-party site, not ours to publish
+clove-site/
+mirror.py
+__pycache__/
+.DS_Store

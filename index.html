@@ -1,0 +1,297 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Agent Desk</title>
+<style>
+:root{
+  --bg:#0c0d10; --panel:#14161b; --panel2:#1a1d23; --line:#262a32; --ink:#eceef2; --ink2:#9aa1ad; --ink3:#6b7280;
+  --accent:#8b7cf6; --good:#3fbf7f; --warn:#e8a33d; --bad:#ef5d5d;
+  --claude:#d97757; --cursor:#5aa9e6; --codex:#3fbf9f; --shared:#b58cf0; --gemini:#6c8cff; --other:#8a93a3;
+  --r:14px; --mono:ui-monospace,"SF Mono",Menlo,monospace;
+}
+@media (prefers-color-scheme: light){
+  :root{--bg:#f5f6f8;--panel:#fff;--panel2:#f0f2f5;--line:#e2e5ea;--ink:#14161b;--ink2:#555d6b;--ink3:#8a93a3}
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.5 -apple-system,BlinkMacSystemFont,"Inter","Segoe UI",sans-serif;-webkit-font-smoothing:antialiased}
+.app{display:grid;grid-template-columns:220px 1fr;min-height:100vh}
+nav{border-right:1px solid var(--line);padding:20px 12px;position:sticky;top:0;height:100vh;display:flex;flex-direction:column;gap:2px}
+.brand{display:flex;align-items:center;gap:10px;padding:4px 10px 18px;font-weight:600;font-size:15px}
+.logo{width:26px;height:26px;border-radius:8px;background:conic-gradient(from 200deg,var(--claude),var(--shared),var(--cursor),var(--codex),var(--claude));box-shadow:inset 0 0 0 5px var(--bg)}
+nav button{all:unset;cursor:pointer;display:flex;justify-content:space-between;align-items:center;padding:8px 10px;border-radius:9px;color:var(--ink2)}
+nav button:hover{background:var(--panel)}
+nav button.on{background:var(--panel2);color:var(--ink)}
+nav .count{font-size:12px;color:var(--ink3);font-variant-numeric:tabular-nums}
+nav .foot{margin-top:auto;font-size:12px;color:var(--ink3);padding:10px}
+main{padding:28px 32px 60px;max-width:1240px;width:100%;min-width:0}
+h1{font-size:24px;letter-spacing:-.02em;margin:0 0 4px}
+h2{font-size:15px;margin:28px 0 12px;font-weight:600}
+.sub{color:var(--ink2);margin:0 0 22px;max-width:70ch}
+.grid{display:grid;gap:12px;grid-template-columns:repeat(auto-fill,minmax(230px,1fr))}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:16px}
+.card .k{color:var(--ink2);font-size:12.5px}
+.card .v{font-size:26px;font-weight:600;letter-spacing:-.02em;font-variant-numeric:tabular-nums;margin:2px 0}
+.card .n{color:var(--ink3);font-size:12.5px}
+.chip{display:inline-flex;align-items:center;gap:5px;font-size:11.5px;padding:1px 8px;border-radius:99px;background:var(--panel2);color:var(--ink2);white-space:nowrap;border:1px solid var(--line)}
+.chip i{width:7px;height:7px;border-radius:50%;display:inline-block}
+.dot-claude{background:var(--claude)}.dot-cursor{background:var(--cursor)}.dot-codex{background:var(--codex)}.dot-shared{background:var(--shared)}.dot-gemini{background:var(--gemini)}.dot-other{background:var(--other)}
+table{width:100%;border-collapse:collapse;background:var(--panel);border:1px solid var(--line);border-radius:var(--r);overflow:hidden}
+th,td{text-align:left;padding:9px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:12px;font-weight:500;color:var(--ink3);background:var(--panel2);cursor:default;white-space:nowrap}
+th[data-sort]{cursor:pointer} th[data-sort]:hover{color:var(--ink)}
+tr:last-child td{border-bottom:0}
+td.num,th.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.mono{font-family:var(--mono);font-size:12.5px}
+.muted{color:var(--ink3)} .desc{color:var(--ink2);font-size:13px;max-width:52ch}
+.toolbar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:12px}
+input[type=search]{background:var(--panel);border:1px solid var(--line);color:var(--ink);border-radius:10px;padding:8px 12px;width:280px;font:inherit}
+.pill{all:unset;cursor:pointer;font-size:12.5px;padding:5px 11px;border-radius:99px;border:1px solid var(--line);color:var(--ink2)}
+.pill.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.btn{all:unset;cursor:pointer;font-size:13px;padding:7px 13px;border-radius:10px;background:var(--panel2);border:1px solid var(--line)}
+.btn:hover{border-color:var(--ink3)}
+.warn{color:var(--warn)} .bad{color:var(--bad)} .good{color:var(--good)}
+.alert{display:flex;gap:12px;align-items:flex-start;background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:12px 14px;margin-bottom:8px;cursor:pointer}
+.alert:hover{border-color:var(--ink3)}
+.alert b{font-weight:600}
+.badge{min-width:30px;height:30px;border-radius:9px;display:grid;place-items:center;font-weight:600;font-size:13px;flex:none}
+.b-warn{background:color-mix(in oklab,var(--warn) 18%,transparent);color:var(--warn)}
+.b-bad{background:color-mix(in oklab,var(--bad) 18%,transparent);color:var(--bad)}
+.b-info{background:color-mix(in oklab,var(--accent) 18%,transparent);color:var(--accent)}
+.bar{display:flex;height:44px;border-radius:12px;overflow:hidden;background:var(--panel2);border:1px solid var(--line)}
+.bar>div{height:100%;transition:filter .15s;cursor:pointer;min-width:2px}
+.bar>div:hover{filter:brightness(1.25)}
+.legend{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:8px;margin-top:14px}
+.legend .card{padding:12px 14px;cursor:pointer}
+.legend .card.sel{border-color:var(--ink3)}
+.sw{width:10px;height:10px;border-radius:3px;display:inline-block;margin-right:6px}
+.meter{height:6px;border-radius:99px;background:var(--panel2);overflow:hidden;margin-top:8px}
+.meter>div{height:100%;background:var(--accent)}
+.agent-card h3{margin:0;font-size:15px;display:flex;justify-content:space-between;align-items:center}
+.kv{display:flex;justify-content:space-between;font-size:13px;padding:3px 0;color:var(--ink2)}
+.kv span:last-child{color:var(--ink);font-variant-numeric:tabular-nums}
+.tip{position:fixed;pointer-events:none;background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:10px 12px;font-size:12.5px;box-shadow:0 10px 30px rgba(0,0,0,.35);z-index:9;max-width:360px;display:none}
+.empty{color:var(--ink3);padding:18px;text-align:center;background:var(--panel);border:1px dashed var(--line);border-radius:var(--r)}
+.spin{display:inline-block;width:12px;height:12px;border:2px solid var(--ink3);border-top-color:transparent;border-radius:50%;animation:s 1s linear infinite;vertical-align:-2px;margin-right:6px}
+@keyframes s{to{transform:rotate(360deg)}}
+.tbl{overflow-x:auto;border-radius:var(--r)}
+details summary{cursor:pointer;color:var(--ink2);font-size:12.5px}
+@media (max-width:800px){.app{grid-template-columns:1fr}nav{position:static;height:auto;flex-direction:row;flex-wrap:wrap;border-right:0;border-bottom:1px solid var(--line)}nav .foot,.brand{display:none}main{padding:20px 16px}input[type=search]{width:100%}.tbl{overflow-x:auto}}
+</style>
+</head>
+<body>
+<div class="app">
+  <nav id="nav">
+    <div class="brand"><span class="logo"></span>Agent Desk</div>
+    <button data-tab="overview" class="on">Overview</button>
+    <button data-tab="skills">Skills <span class="count" id="c-skills"></span></button>
+    <button data-tab="setup">Setup <span class="count" id="c-setup"></span></button>
+    <button data-tab="running">Running <span class="count" id="c-running"></span></button>
+    <button data-tab="cleanup">Cleanup <span class="count" id="c-cleanup"></span></button>
+    <button data-tab="storage">Storage <span class="count" id="c-storage"></span></button>
+    <div class="foot"><span id="updated">Loading…</span><br><a href="#" id="refresh" style="color:var(--ink2)">Refresh</a> · local only, read-only</div>
+  </nav>
+  <main id="main"><div class="empty"><span class="spin"></span>Scanning your agents…</div></main>
+</div>
+<div class="tip" id="tip"></div>
+<script>
+let D = null, S = null, tab = location.hash.slice(1) || "overview";
+const st = {q: "", agent: "All", sort: "name", dir: 1, storageSel: null};
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const fmtKB = kb => kb >= 1048576 ? (kb/1048576).toFixed(kb >= 10485760 ? 0 : 1) + " GB" : kb >= 1024 ? Math.round(kb/1024) + " MB" : kb + " KB";
+const fmtN = n => n >= 1000 ? (n/1000).toFixed(n >= 10000 ? 0 : 1) + "k" : String(n);
+const ago = t => { if (!t) return "—"; const d = (Date.now()/1000 - t)/86400; return d < 1 ? "today" : d < 2 ? "yesterday" : d < 60 ? Math.round(d) + " days ago" : Math.round(d/30) + " months ago"; };
+const AG = {"Claude Code":"claude","Claude Desktop":"claude","Cursor":"cursor","Codex":"codex","Codex / shared":"codex","Shared":"shared","Gemini":"gemini"};
+const chip = a => `<span class="chip"><i class="dot-${AG[a] || "other"}"></i>${esc(a)}</span>`;
+const CAT_COLORS = {"Apps":"#5aa9e6","Code":"#8b7cf6","Developer tools":"#b58cf0","Agents":"#d97757","Photos":"#e8a33d","Movies":"#ef5d5d","Music":"#f06fa8","Documents":"#3fbf9f","Caches":"#c9b458","Trash":"#8a93a3","System & other":"#4b5160"};
+
+// ---------- derived ----------
+function derive() {
+  const sk = D.skills;
+  const claudeUsed = sk.filter(s => s.agents.includes("Claude Code"));
+  const unused = D.usage_ready ? claudeUsed.filter(s => !s.uses_30d) : [];
+  const names = {}; sk.forEach(s => (names[s.name] ||= []).push(s));
+  const dupes = Object.entries(names).filter(([, v]) => v.length > 1);
+  // per-session cost counts global skills only; project skills load only inside their repo
+  const isGlobal = s => s.sources.some(x => !x.startsWith("project ·"));
+  const perAgent = {};
+  sk.forEach(s => s.agents.forEach(a => { const p = (perAgent[a] ||= {n: 0, t: 0, proj: 0}); if (isGlobal(s)) { p.n++; p.t += s.session_tokens; } else p.proj++; }));
+  return {unused, unusedTokens: unused.filter(isGlobal).reduce((a, s) => a + s.session_tokens, 0), dupes, perAgent};
+}
+
+// ---------- views ----------
+const V = {};
+V.overview = () => {
+  const x = derive(), r = D.running, setup = D.setup;
+  const instrT = setup.instructions.filter(f => f.scope === "global").reduce((a, f) => a + f.tokens, 0);
+  const mem = r.agents.reduce((a, g) => a + g.tree_rss_kb, 0);
+  const alerts = [];
+  if (D.keys.length) alerts.push(["bad", D.keys.length, `<b>API keys in plain text</b> in your shell profile, readable by anything you run.`, "setup"]);
+  if (x.unused.length) alerts.push(["warn", x.unused.length, `<b>Skills Claude Code hasn't used in 30 days</b> still cost ~${fmtN(x.unusedTokens)} tokens every session.`, "cleanup"]);
+  if (x.dupes.length) alerts.push(["warn", x.dupes.length, `<b>Skills installed more than once</b> as separate copies. They drift apart when one updates.`, "cleanup"]);
+  const drift = setup.drift.filter(d => d.similarity < 90);
+  if (drift.length) alerts.push(["info", drift.length, `<b>Projects where CLAUDE.md and AGENTS.md disagree</b>. Agents get different instructions for the same repo.`, "setup"]);
+  if (S && S.cleanup) { const big = S.cleanup.reduce((a, c) => a + c.kb, 0); alerts.push(["info", S.cleanup.length, `<b>${fmtKB(big)} of rebuildable or old data</b>: node_modules, build output, simulators, agent history.`, "cleanup"]); }
+  const disk = S && S.total_kb ? `<div class="v">${fmtKB(S.free_kb)}</div><div class="n">free of ${fmtKB(S.total_kb)}</div><div class="meter"><div style="width:${(S.used_kb/S.total_kb*100).toFixed(1)}%"></div></div>` : `<div class="v"><span class="spin"></span></div><div class="n">scanning disk…</div>`;
+  return `<h1>Overview</h1><p class="sub">Everything Claude Code, Cursor, Codex and Gemini load on this Mac, what's running right now, and what's filling your disk.</p>
+  <div class="grid">
+    <div class="card"><div class="k">Skills installed</div><div class="v">${D.skills.length}</div><div class="n">${Object.entries(x.perAgent).map(([a, v]) => `${esc(a)} ${v.n}`).join(" · ")}</div></div>
+    <div class="card"><div class="k">Skill context per Claude session</div><div class="v">~${fmtN((x.perAgent["Claude Code"] || {t: 0}).t)}</div><div class="n">tokens of global skill names + descriptions, loaded whether used or not</div></div>
+    <div class="card"><div class="k">MCP servers configured</div><div class="v">${new Set(setup.mcp.map(m => m.name)).size}</div><div class="n">${setup.mcp.length} entries across agents and projects</div></div>
+    <div class="card"><div class="k">Global instructions</div><div class="v">~${fmtN(instrT)}</div><div class="n">tokens in global CLAUDE.md / AGENTS.md / rules</div></div>
+    <div class="card"><div class="k">Agents running</div><div class="v">${r.agents.length}</div><div class="n">${fmtKB(mem)} memory incl. MCP servers · ${r.dev_servers.length} dev servers</div></div>
+    <div class="card"><div class="k">Disk</div>${disk}</div>
+  </div>
+  <h2>Needs a look</h2>
+  ${alerts.length ? alerts.map(([lvl, n, t, go]) => `<div class="alert" data-go="${go}"><span class="badge b-${lvl}">${n}</span><div>${t}</div></div>`).join("") : `<div class="empty">Nothing needs attention.</div>`}
+  <h2>Skill context by agent</h2>
+  <div class="grid">${Object.entries(x.perAgent).sort((a, b) => b[1].t - a[1].t).map(([a, v]) => {
+    const max = Math.max(...Object.values(x.perAgent).map(p => p.t));
+    return `<div class="card">${chip(a)}<div class="v" style="margin-top:8px">~${fmtN(v.t)}</div><div class="n">tokens · ${v.n} global skills${v.proj ? ` · +${v.proj} in projects` : ""}</div><div class="meter"><div style="width:${v.t/max*100}%;background:var(--${AG[a] || "other"})"></div></div></div>`;
+  }).join("")}</div>`;
+};
+
+V.skills = () => {
+  const agents = ["All", ...new Set(D.skills.flatMap(s => s.agents))];
+  return `<h1>Skills</h1><p class="sub">Every folder with a SKILL.md, deduplicated by real path, so a skill linked into several agents shows once with each agent. Session tokens are the name and description every session loads; uses are Claude Code Skill calls in the last 30 days.</p>
+  <div class="toolbar"><input type="search" id="q" placeholder="Search names, descriptions, paths" value="${esc(st.q)}">
+  ${agents.map(a => `<button class="pill ${st.agent === a ? "on" : ""}" data-agent="${esc(a)}">${esc(a)}</button>`).join("")}</div>
+  <div class="tbl" id="skill-table"></div>`;
+};
+function renderSkillTable() {
+  const q = st.q.toLowerCase();
+  let rows = D.skills.filter(s => (st.agent === "All" || s.agents.includes(st.agent)) &&
+    (!q || (s.name + " " + s.description + " " + s.paths.join(" ") + " " + s.sources.join(" ")).toLowerCase().includes(q)));
+  const k = st.sort;
+  rows.sort((a, b) => st.dir * (k === "name" ? a.name.localeCompare(b.name) : (a[k] ?? -1) - (b[k] ?? -1)));
+  const arrow = c => st.sort === c ? (st.dir > 0 ? " ↑" : " ↓") : "";
+  $("#skill-table").innerHTML = rows.length ? `<table><tr><th data-sort="name">Skill${arrow("name")}</th><th>Agents</th><th>Source</th>
+    <th class="num" data-sort="session_tokens">Session tokens${arrow("session_tokens")}</th><th class="num" data-sort="uses_30d">Uses 30d${arrow("uses_30d")}</th><th class="num" data-sort="modified">Updated${arrow("modified")}</th></tr>
+    ${rows.map(s => `<tr><td><div class="mono">${esc(s.name)}${s.linked ? ' <span class="muted" title="symlinked">↗</span>' : ""}</div><div class="desc">${esc(s.description.slice(0, 180))}${s.description.length > 180 ? "…" : ""}</div>
+      <details><summary>${s.paths.length} path${s.paths.length > 1 ? "s" : ""}</summary>${s.paths.map(p => `<div class="mono muted">${esc(p)}</div>`).join("")}</details></td>
+      <td>${s.agents.map(chip).join(" ")}</td><td class="muted" style="font-size:12.5px">${s.sources.map(esc).join("<br>")}</td>
+      <td class="num">${s.session_tokens}</td><td class="num">${s.uses_30d == null ? (s.agents.includes("Claude Code") && !D.usage_ready ? '<span class="spin"></span>' : '<span class="muted">—</span>') : s.uses_30d || '<span class="warn">0</span>'}</td>
+      <td class="num muted">${ago(s.modified)}</td></tr>`).join("")}</table>` : `<div class="empty">No skills match.</div>`;
+}
+
+V.setup = () => {
+  const s = D.setup;
+  const byName = {}; s.mcp.forEach(m => (byName[m.name] ||= []).push(m));
+  const other = Object.entries(s.other).map(([a, o]) => `<div class="card">${chip(a)}<div style="margin-top:8px">${Object.entries(o).map(([k, v]) => `<div class="kv"><span>${k.replace("_", " ")}</span><span>${v}</span></div>`).join("")}</div></div>`).join("");
+  return `<h1>Setup</h1><p class="sub">What each agent is told before you type anything: instruction files, MCP servers, hooks and permissions.</p>
+  ${D.keys.length ? `<h2 class="bad">API keys in plain text</h2><div class="tbl"><table><tr><th>Variable</th><th>File</th><th>Value</th></tr>${D.keys.map(k => `<tr><td class="mono">${esc(k.name)}</td><td class="mono muted">${esc(k.file)}:${k.line}</td><td class="mono">${esc(k.preview)}</td></tr>`).join("")}</table></div>
+    <p class="muted" style="font-size:12.5px">Move each into the Keychain: <span class="mono">security add-generic-password -a $USER -s NAME -w</span>, then <span class="mono">export NAME=$(security find-generic-password -a $USER -s NAME -w)</span>.</p>` : ""}
+  <h2>Instruction files</h2>
+  <div class="tbl"><table><tr><th>File</th><th>Agent</th><th>Scope</th><th class="num">Tokens</th><th class="num">Updated</th></tr>
+  ${s.instructions.map(f => `<tr><td class="mono">${esc(f.path)}${f.imports.length ? `<div class="muted">imports ${f.imports.map(esc).join(", ")}</div>` : ""}</td><td>${chip(f.agent)}</td><td class="muted">${esc(f.scope)}</td><td class="num">${fmtN(f.tokens)}</td><td class="num muted">${ago(f.modified)}</td></tr>`).join("")}</table></div>
+  ${s.drift.length ? `<h2>CLAUDE.md vs AGENTS.md</h2><div class="grid">${s.drift.map(d => `<div class="card"><div class="k">${esc(d.scope)}</div><div class="v ${d.similarity >= 90 ? "good" : d.similarity >= 50 ? "warn" : "bad"}">${d.similarity}%</div><div class="n">${d.similarity >= 90 ? "in sync" : "lines in common. These have drifted apart."}</div></div>`).join("")}</div>` : ""}
+  <h2>MCP servers</h2>
+  ${s.mcp.length ? `<div class="tbl"><table><tr><th>Server</th><th>Agents</th><th>Where</th><th>Runs</th><th>Env</th></tr>
+  ${Object.entries(byName).map(([n, list]) => `<tr><td class="mono">${esc(n)}</td><td>${[...new Set(list.map(m => m.agent))].map(chip).join(" ")}</td>
+    <td class="muted" style="font-size:12.5px">${[...new Set(list.map(m => m.scope))].map(esc).join(", ")}</td>
+    <td class="mono muted">${[...new Set(list.map(m => m.target))].map(esc).join("<br>")}<div>${esc(list[0].transport)}</div></td>
+    <td class="mono muted">${[...new Set(list.flatMap(m => m.env_keys))].map(esc).join("<br>") || "—"}</td></tr>`).join("")}</table></div>` : `<div class="empty">No MCP servers configured.</div>`}
+  <h2>Everything else</h2><div class="grid">${other}</div>`;
+};
+
+V.running = () => {
+  const r = D.running;
+  const max = Math.max(1, ...r.agents.map(a => a.tree_rss_kb));
+  return `<h1>Running</h1><p class="sub">Agent sessions on this Mac right now, the processes and MCP servers they started, and the dev servers listening on a port.</p>
+  ${r.visible_processes < 60 ? `<p class="warn">Only ${r.visible_processes} processes are visible to this server, so this list is probably incomplete. Start it from a normal terminal.</p>` : ""}
+  ${r.agents.length ? `<div class="grid">${r.agents.map(a => `<div class="card agent-card"><h3>${chip(a.agent)}<span class="muted mono" style="font-size:12px">pid ${a.pid}</span></h3>
+    <div class="v" style="margin-top:8px">${fmtKB(a.tree_rss_kb)}</div><div class="meter"><div style="width:${a.tree_rss_kb/max*100}%;background:var(--${AG[a.agent] || "other"})"></div></div>
+    <div style="margin-top:10px">
+    <div class="kv"><span>Project</span><span>${esc(a.project || "—")}</span></div>
+    <div class="kv"><span>Running for</span><span>${esc(a.elapsed)}</span></div>
+    <div class="kv"><span>Child processes</span><span>${a.children}</span></div></div>
+    ${a.mcp.length ? `<details style="margin-top:6px"><summary>${a.mcp.length} MCP / server processes</summary>${a.mcp.map(m => `<div class="kv"><span class="mono" style="font-size:11.5px">${esc(m.cmd.slice(0, 60))}</span><span>${fmtKB(m.rss_kb)}</span></div>`).join("")}</details>` : ""}
+    </div>`).join("")}</div>` : `<div class="empty">No agent sessions running.</div>`}
+  <h2>Dev servers</h2>
+  ${r.dev_servers.length ? `<div class="tbl"><table><tr><th>Port</th><th>Project</th><th>Command</th><th>Started by</th><th class="num">Memory</th><th class="num">Up</th></tr>
+  ${r.dev_servers.map(s => `<tr><td class="mono">${s.ports.map(p => `<a href="http://localhost:${p}" target="_blank" style="color:var(--accent)">:${p}</a>`).join(" ")}</td><td title="${esc(s.cwd)}">${esc(s.project)}</td>
+    <td class="mono muted">${esc(s.cmd.slice(0, 90))}</td><td>${s.started_by ? chip(s.started_by) : '<span class="muted">you</span>'}</td><td class="num">${fmtKB(s.rss_kb)}</td><td class="num muted">${esc(s.elapsed)}</td></tr>`).join("")}</table></div>` : `<div class="empty">No dev servers listening.</div>`}`;
+};
+
+V.cleanup = () => {
+  const x = derive();
+  const unusedRows = [...x.unused].sort((a, b) => b.session_tokens - a.session_tokens);
+  return `<h1>Cleanup</h1><p class="sub">Read-only suggestions. Nothing here is deleted for you; copy a path and remove it yourself if you agree.</p>
+  <h2>Skills Claude Code hasn't used in 30 days <span class="muted">· ~${fmtN(x.unusedTokens)} tokens every session</span></h2>
+  ${!D.usage_ready ? `<div class="empty"><span class="spin"></span>Reading 30 days of Claude Code history…</div>` : unusedRows.length ? `<div class="tbl"><table><tr><th>Skill</th><th>Source</th><th class="num">Session tokens</th><th>Path</th></tr>
+  ${unusedRows.map(s => `<tr><td class="mono">${esc(s.name)}</td><td class="muted">${s.sources.map(esc).join(", ")}</td><td class="num">${s.session_tokens}</td><td class="mono muted">${esc(s.paths[0])}</td></tr>`).join("")}</table></div>` : `<div class="empty">Every skill was used.</div>`}
+  <h2>Installed more than once <span class="muted">· separate copies, not links</span></h2>
+  ${x.dupes.length ? `<div class="tbl"><table><tr><th>Skill</th><th>Copies</th></tr>${x.dupes.map(([n, list]) => `<tr><td class="mono">${esc(n)}</td><td>${list.map(s => `<div><span class="mono muted">${esc(s.paths[0])}</span> ${s.agents.map(chip).join(" ")}</div>`).join("")}</td></tr>`).join("")}</table></div>` : `<div class="empty">No duplicate copies.</div>`}
+  <h2>Disk space you can get back</h2>
+  ${!S || !S.cleanup ? `<div class="empty"><span class="spin"></span>Measuring folders…</div>` : `<div class="tbl"><table><tr><th>What</th><th>Path</th><th class="num">Size</th><th class="num">Last touched</th></tr>
+  ${S.cleanup.map(c => `<tr><td>${esc(c.kind)}</td><td class="mono muted">${esc(c.path)}</td><td class="num">${fmtKB(c.kb)}</td><td class="num muted">${ago(c.modified)}</td></tr>`).join("")}</table></div>`}`;
+};
+
+V.storage = () => {
+  if (!S || !S.categories) return `<h1>Storage</h1><div class="empty"><span class="spin"></span>Measuring your disk… this takes a minute the first time.</div>`;
+  const cats = S.categories.filter(c => c.kb > 0);
+  const sel = cats.find(c => c.name === st.storageSel);
+  const scanning = S.state === "scanning";
+  return `<h1>Storage</h1><p class="sub">Your disk as one bar. Hover a part to see what's in it, click to list its folders. Scanned ${ago(S.scanned_at)} at low priority.</p>
+  <div class="toolbar"><div style="font-size:28px;font-weight:600;letter-spacing:-.02em">${fmtKB(S.used_kb)} <span class="muted" style="font-size:15px;font-weight:400">used · ${fmtKB(S.free_kb)} free of ${fmtKB(S.total_kb)}</span></div>
+  <span style="flex:1"></span><button class="btn" id="rescan">${scanning ? '<span class="spin"></span>Scanning' : "Rescan"}</button></div>
+  <div class="bar">${cats.map(c => `<div data-cat="${esc(c.name)}" style="width:${c.kb/S.total_kb*100}%;background:${CAT_COLORS[c.name]}"></div>`).join("")}</div>
+  <div class="legend">${cats.map(c => `<div class="card ${st.storageSel === c.name ? "sel" : ""}" data-cat="${esc(c.name)}"><span class="sw" style="background:${CAT_COLORS[c.name]}"></span>${esc(c.name)}<div class="v" style="font-size:20px">${fmtKB(c.kb)}</div></div>`).join("")}</div>
+  ${sel ? `<h2>${esc(sel.name)}</h2>${sel.items.length ? `<div class="tbl"><table><tr><th>Folder</th><th class="num">Size</th><th style="width:40%"></th></tr>${sel.items.filter(i => i.kb).map(i => `<tr><td class="mono">${esc(i.path)}</td><td class="num">${fmtKB(i.kb)}</td><td><div class="meter" style="margin:6px 0 0"><div style="width:${i.kb/sel.kb*100}%;background:${CAT_COLORS[sel.name]}"></div></div></td></tr>`).join("")}</table></div>` : `<div class="empty">macOS, swap, snapshots and everything outside the folders above.</div>`}` : ""}`;
+};
+
+// ---------- wiring ----------
+function counts() {
+  if (!D) return;
+  const x = derive();
+  $("#c-skills").textContent = D.skills.length;
+  $("#c-setup").innerHTML = D.keys.length ? `<span class="bad">${D.keys.length} key${D.keys.length > 1 ? "s" : ""}</span>` : new Set(D.setup.mcp.map(m => m.name)).size + " MCP";
+  $("#c-running").textContent = D.running.agents.length || "";
+  $("#c-cleanup").textContent = (x.unused.length + x.dupes.length) || "";
+  $("#c-storage").textContent = S && S.free_kb ? fmtKB(S.free_kb) + " free" : "…";
+}
+function render() {
+  document.querySelectorAll("nav button").forEach(b => b.classList.toggle("on", b.dataset.tab === tab));
+  if (!D) return;
+  $("#main").innerHTML = V[tab]();
+  if (tab === "skills") renderSkillTable();
+  counts();
+}
+async function loadData() {
+  D = await (await fetch("/api/data")).json();
+  $("#updated").textContent = "Updated " + new Date(D.generated_at * 1000).toLocaleTimeString();
+  render();
+  if (!D.usage_ready) setTimeout(loadData, 4000);  // skill usage is still being read in the background
+}
+async function loadStorage(rescan) {
+  S = await (await fetch("/api/storage" + (rescan ? "?rescan=1" : ""))).json();
+  if (["storage", "overview", "cleanup"].includes(tab)) render(); else counts();
+  if (S.state === "scanning") setTimeout(loadStorage, 3000);
+}
+
+$("#nav").addEventListener("click", e => { const b = e.target.closest("button[data-tab]"); if (b) { tab = b.dataset.tab; location.hash = tab; render(); scrollTo(0, 0); } });
+$("#refresh").addEventListener("click", e => { e.preventDefault(); loadData(); });
+document.addEventListener("click", e => {
+  const go = e.target.closest("[data-go]"); if (go) { tab = go.dataset.go; location.hash = tab; render(); return; }
+  const ag = e.target.closest("[data-agent]"); if (ag) { st.agent = ag.dataset.agent; render(); return; }
+  const so = e.target.closest("th[data-sort]"); if (so) { const k = so.dataset.sort; st.dir = st.sort === k ? -st.dir : (k === "name" ? 1 : -1); st.sort = k; renderSkillTable(); return; }
+  const cat = e.target.closest("[data-cat]"); if (cat) { st.storageSel = st.storageSel === cat.dataset.cat ? null : cat.dataset.cat; render(); return; }
+  if (e.target.closest("#rescan")) loadStorage(true);
+});
+document.addEventListener("input", e => { if (e.target.id === "q") { st.q = e.target.value; renderSkillTable(); } });
+const tip = $("#tip");
+document.addEventListener("mousemove", e => {
+  const seg = e.target.closest(".bar [data-cat]");
+  if (!seg || !S) { tip.style.display = "none"; return; }
+  const c = S.categories.find(c => c.name === seg.dataset.cat);
+  tip.innerHTML = `<b>${esc(c.name)}</b> · ${fmtKB(c.kb)} · ${(c.kb/S.total_kb*100).toFixed(1)}%` + c.items.filter(i => i.kb).slice(0, 6).map(i => `<div class="kv"><span class="mono" style="font-size:11.5px">${esc(i.path)}</span><span>${fmtKB(i.kb)}</span></div>`).join("");
+  tip.style.display = "block";
+  tip.style.left = Math.min(e.clientX + 14, innerWidth - 380) + "px"; tip.style.top = (e.clientY + 16) + "px";
+});
+addEventListener("hashchange", () => { tab = location.hash.slice(1) || "overview"; render(); });
+loadData(); loadStorage();
+</script>
+</body>
+</html>
